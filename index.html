@@ -218,10 +218,10 @@ const totalScore=()=>Object.values(S.lvScore||{}).reduce((a,b)=>a+b,0);
 const BANDS={1:"흔한 식물",4:"숲에서 자주 만나는 식물",8:"조금 낯선 식물",15:"전문가 단계"};
 let D=null, S=null;
 const KEY="dongnesup-bunryu-v1";
-const fresh=()=>({scoreV:2,unlocked:1,best:{},freeBest:{},lvScore:{},mute:false,player:"",clearedAt:null,score:0,wrong:{},played:0,correct:0,run:null,savedAt:0});
+const fresh=()=>({dataV:2,scoreV:2,unlocked:1,best:{},freeBest:{},lvScore:{},mute:false,player:"",clearedAt:null,score:0,wrong:{},played:0,correct:0,run:null,savedAt:0});
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   return Object.assign(fresh(),s||{});}
-function fix(st){st.lvScore=st.lvScore||{};if(st.scoreV!==2){st.lvScore={};st.scoreV=2}st.freeBest=st.freeBest||{};return st}
+function fix(st){if(st.dataV!==2){st.run=null;st.dataV=2}st.lvScore=st.lvScore||{};if(st.scoreV!==2){st.lvScore={};st.scoreV=2}st.freeBest=st.freeBest||{};return st}
 // 저장: 이 기기(브라우저)와 Claude 계정(로그인한 경우) 두 곳에 저장
 let REMOTE=null, writing=false, dirty=false;
 function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushRemote()}
@@ -302,7 +302,7 @@ function home(){
   const wrongN=Object.keys(S.wrong).filter(n=>D.byName[n]).length;
   const acc=S.played?Math.round(S.correct/S.played*100):0;
   view(`
-  <div class="top"><div><p class="eyebrow">국가표준식물목록 · APG IV · 자생식물</p><h1>동네숲 분류놀이</h1></div><button class="mute" id="m-mute" aria-pressed="${!S.mute}">${S.mute?"소리 끔":"소리 켬"}</button></div>
+  <div class="top"><div><p class="eyebrow">국가표준식물목록 · APG IV · 자생 속씨·나자식물</p><h1>동네숲 분류놀이</h1></div><button class="mute" id="m-mute" aria-pressed="${!S.mute}">${S.mute?"소리 끔":"소리 켬"}</button></div>
   <p class="muted">국명을 보고 과와 속을 골라 보세요.</p>
   <div class="panel">
     <div class="stats">
@@ -472,7 +472,7 @@ function result(){
       `<br><span class="small muted">이 레벨 최고 ${S.lvScore[L]} / ${lvMax(L)}점${Q.gained>prevBest&&prevBest?" · 최고 기록 경신!":""}</span>`;
     if(pass) setTimeout(()=>{
       if(!wasPerfect&&perfectAll()) celebrate({kind:"final",title:"완벽한 분류 박사",sub:`만점 ${MAX_SCORE.toLocaleString()}점! 20레벨 200문제의 과와 속을 모두 맞혔어요.`,medal:"gold",ml:"만점",after:certView});
-      else if(firstClear) celebrate({kind:"final",title:"20레벨 완주!",sub:"자생식물 3,854종의 분류 사다리 꼭대기에 올랐어요. 'APG 분류 박사' 칭호를 받았어요.",ml:"박사",after:certView});
+      else if(firstClear) celebrate({kind:"final",title:"20레벨 완주!",sub:`자생식물 ${D.taxa.length.toLocaleString()}종의 분류 사다리 꼭대기에 올랐어요. 'APG 분류 박사' 칭호를 받았어요.`,ml:"박사",after:certView});
       else if(wasBadge) celebrate({kind:"badge",title:wasBadge.name,sub:`레벨 ${L}을 통과해서 새 칭호를 받았어요.`,ml:wasBadge.short});
       else celebrate({kind:"level",title:Q.full===PER_LEVEL?"만점 통과!":`레벨 ${L} 통과`,sub:Q.full===PER_LEVEL?"10문제를 모두 맞혔어요.":`레벨 ${L+1}이 열렸어요.`,ml:"통과"});
     },250);
