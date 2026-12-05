@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="분류놀이">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}*{-webkit-tap-highlight-color:transparent}</style>
+<title>동네숲 분류놀이</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+</head><body>
+<style>
+/* 레이아웃: 한 열 휴대폰 화면. 문제 카드 아래 표본 라벨처럼 생긴 분류 계통 카드가 붙는다 */
+:root{
+  --bg:#eef2ec; --paper:#fbfcf8; --ink:#1f2b22; --muted:#5d6b60; --line:#cfd8cc;
+  --moss:#2f6b45; --moss-soft:#dcebdf; --ochre:#a8741a; --ochre-soft:#f4e7cc;
+  --good:#2f7d4a; --good-soft:#dff0e3; --bad:#b0412e; --bad-soft:#f6e0da;
+  --display:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a16; --paper:#1c241f; --ink:#e4ebe2; --muted:#9aa89d; --line:#34413a;
+  --moss:#7cc493; --moss-soft:#24392b; --ochre:#e0b260; --ochre-soft:#3a3020;
+  --good:#7cc493; --good-soft:#203a29; --bad:#ef8f7c; --bad-soft:#41241e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a16; --paper:#1c241f; --ink:#e4ebe2; --muted:#9aa89d; --line:#34413a;
+  --moss:#7cc493; --moss-soft:#24392b; --ochre:#e0b260; --ochre-soft:#3a3020;
+  --good:#7cc493; --good-soft:#203a29; --bad:#ef8f7c; --bad-soft:#41241e; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding-block:12px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.75rem;line-height:1.25}
+h2{font-size:1.3rem}
+h3{font-size:1.05rem}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;color:var(--muted);font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);padding:12px 16px;text-align:left;min-height:48px}
+.btn.primary{background:var(--moss);border-color:var(--moss);color:var(--paper);font-weight:600;text-align:center}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.back{border:none;background:none;color:var(--moss);font-weight:600;padding:4px 0}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat b{font-size:1.25rem;font-variant-numeric:tabular-nums;font-family:var(--display)}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.menu .btn{display:flex;flex-direction:column;gap:2px}
+.menu .btn span{font-size:.8rem;color:var(--muted)}
+.mode{border-width:2px;border-color:var(--moss)}
+.mode b{font-family:var(--display);font-size:1.15rem;color:var(--moss)}
+.mode em{font-style:normal;font-size:.8rem;font-weight:600;color:var(--ochre);margin-top:4px}
+/* 레벨 사다리 */
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rung{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 0;text-align:center;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.rung small{font-size:.65rem;color:var(--muted)}
+.rung.done{background:var(--moss-soft);border-color:var(--moss)}
+.rung.cur{border:2px solid var(--ochre)}
+.rung:disabled{opacity:.4}
+.band{font-size:.72rem;color:var(--muted);grid-column:1/-1;margin-top:4px}
+/* 문제 */
+.qhead{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--moss);transition:width .3s}
+.plant{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:14px 12px 12px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.plant .nm{font-family:var(--display);font-size:1.8rem;line-height:1.2;word-break:keep-all}
+.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.tag{font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--ochre-soft);color:var(--ochre);font-weight:600}
+.steps{display:flex;gap:6px;justify-content:center;font-size:.8rem}
+.steps span{padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.steps span.on{border-color:var(--moss);color:var(--moss);font-weight:600}
+.steps span.ok{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.steps span.no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.ask{font-weight:600}
+.choices{display:flex;flex-direction:column;gap:6px}
+.choice{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 14px;min-height:42px}
+.choice .la{font-size:.8rem;color:var(--muted);font-style:italic}
+.choice.right{background:var(--good-soft);border-color:var(--good)}
+.choice.wrong{background:var(--bad-soft);border-color:var(--bad)}
+/* 표본 라벨 */
+.label{background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem;box-shadow:3px 3px 0 var(--line)}
+.label .lt{display:flex;justify-content:space-between;font-size:.7rem;letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px}
+.lineage{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:.9rem;margin:0}
+.lineage dt{color:var(--muted);font-size:.8rem;padding-top:2px}
+.lineage dd{margin:0;min-width:0}
+.lineage i{color:var(--muted);font-size:.85rem}
+.lineage .hit{font-weight:600}
+.hint{background:var(--moss-soft);border-radius:8px;padding:6px 10px;font-size:.85rem}
+.kin{font-size:.84rem;display:flex;flex-direction:column;gap:2px}
+.sticky{position:sticky;bottom:0;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.resume{background:var(--ochre-soft);border-color:var(--ochre);text-align:center;font-weight:600}
+.sci{font-style:italic;color:var(--muted);font-size:.85rem;word-break:break-word}
+.gain{font-family:var(--display);color:var(--ochre);font-weight:700;letter-spacing:0;font-size:.9rem}
+/* 목록 */
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);text-align:left;align-items:center}
+.item .c{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;white-space:nowrap}
+input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+details{border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+details>summary{padding:10px 12px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details .inner{padding:0 12px 12px;display:flex;flex-direction:column;gap:6px}
+details details{background:var(--bg)}
+.gen{font-size:.88rem;padding:4px 0;border-top:1px dashed var(--line)}
+.confirm{background:var(--bad-soft);border:1px solid var(--bad);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.big{font-family:var(--display);font-size:3rem;line-height:1;font-variant-numeric:tabular-nums}
+.loading{padding:40px 0;text-align:center;color:var(--muted)}
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 70%,transparent);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.overlay canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cele{position:relative;background:var(--paper);border:2px solid var(--moss);border-radius:16px;padding:22px 18px;max-width:340px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+.cele h2{font-size:1.6rem;color:var(--moss)}
+@keyframes rise{from{transform:translateY(30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.medal{width:92px;height:92px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,var(--ochre-soft),var(--ochre) 140%);border:3px solid var(--ochre);color:var(--ink);font-family:var(--display);font-weight:700;line-height:1.15;font-size:.82rem;box-shadow:0 0 0 5px var(--paper),0 0 0 7px var(--ochre)}
+.medal b{font-size:1.5rem}
+.medal.gold{background:radial-gradient(circle at 35% 30%,#fff6d5,#d9a520 120%);border-color:#c4901a;color:#3b2a05}
+.medal.off{background:var(--bg);border-color:var(--line);color:var(--muted);box-shadow:none;opacity:.7}
+.shelf{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;justify-items:center}
+.shelf .medal{width:50px;height:50px;font-size:.58rem;box-shadow:none;border-width:2px}
+.shelf .medal b{font-size:.95rem}
+.shelf p{font-size:.68rem;text-align:center;line-height:1.25;margin-top:4px;word-break:keep-all}
+.shelf>div{display:flex;flex-direction:column;align-items:center;min-width:0}
+.cert{background:var(--paper);border:3px double var(--moss);border-radius:6px;padding:24px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;position:relative}
+.cert h2{font-size:1.5rem;letter-spacing:.15em}
+.cert .who{font-family:var(--display);font-size:1.6rem;width:70%;max-width:100%;box-sizing:border-box;padding:0 8px}
+.mute{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:.8rem}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+.pop{animation:pop .2s ease-out}
+</style>
+
+<div class="wrap" id="app"><p class="loading" id="loadmsg">식물 목록을 불러오는 중…</p></div>
+
+<script>
+const FAM_HINTS={
+"사초과":"줄기 단면이 세모이고 마디가 없어요. 벼과는 둥글고 마디가 있어요.",
+"국화과":"작은 낱꽃 여러 개가 모여 한 송이처럼 보이는 머리모양꽃차례예요.",
+"벼과":"줄기가 둥글고 속이 비었으며 마디가 뚜렷해요. 잎집이 줄기를 감싸요.",
+"장미과":"꽃잎 5장에 수술이 많고, 잎자루 밑에 턱잎이 있는 경우가 많아요.",
+"미나리아재비과":"수술과 암술이 많아요. 꽃잎처럼 보이는 것이 사실 꽃받침인 경우가 흔해요(할미꽃, 바람꽃).",
+"콩과":"열매가 꼬투리예요. 나비 모양 꽃과 겹잎이 많아요.",
+"난초과":"꽃잎 하나가 입술꽃잎으로 바뀌었어요. 씨는 먼지처럼 작아요.",
+"꿀풀과":"줄기 단면이 네모이고 잎은 마주나요. 입술 모양 꽃에 향기가 있어요.",
+"산형과":"꽃자루가 한 점에서 우산살처럼 퍼지는 산형꽃차례예요.",
+"마디풀과":"줄기 마디를 얇은 막 같은 턱잎집이 감싸요(여뀌, 고마리).",
+"관중과":"양치식물이에요. 잎 뒤 포자낭군에 둥글거나 콩팥 모양의 포막이 있어요.",
+"석죽과":"잎이 마주나고 줄기 마디가 부풀어요. 꽃잎 끝이 갈라지는 경우가 많아요(패랭이꽃, 별꽃).",
+"배추과":"꽃잎 4장이 십자 모양이고 수술 6개 중 4개가 길어요(냉이).",
+"제비꽃과":"좌우대칭 꽃이고 아래 꽃잎 뒤에 꿀주머니(거)가 있어요.",
+"꼭두서니과":"잎이 마주나거나 돌려난 것처럼 보이고, 턱잎이 잎자루 사이에 있어요.",
+"개고사리과":"양치식물이에요. 포자낭군이 길쭉하거나 갈고리 모양이에요.",
+"버드나무과":"암수딴그루이고 꽃이 꼬리 모양으로 달려요. 씨에 솜털이 있어요.",
+"돌나물과":"잎이 두툼한 다육질이에요(돌나물, 기린초, 바위솔).",
+"비짜루과":"옛 백합과였던 둥굴레, 은방울꽃, 맥문동, 비비추가 APG IV에서 이 과로 옮겨 왔어요.",
+"진달래과":"꽃잎이 붙은 통꽃이 많고, 산성 흙을 좋아해요.",
+"인동과":"잎이 마주나고 통꽃이에요. APG IV에서 마타리, 병꽃나무도 이 과에 들어와요.",
+"초롱꽃과":"종 모양 꽃이 많고, 자르면 흰 즙이 나와요.",
+"양귀비과":"즙이 나와요. APG IV에서 현호색, 금낭화 무리가 이 과로 합쳐졌어요.",
+"열당과":"기생이나 반기생 식물이 많아요. APG IV에서 송이풀 등 옛 현삼과 일부가 들어왔어요.",
+"질경이과":"APG IV에서 개불알풀, 꼬리풀 등 옛 현삼과 식물이 많이 들어왔어요.",
+"범의귀과":"꽃잎 5장에 암술대가 2개예요(바위떡풀, 괭이눈, 노루오줌).",
+"쐐기풀과":"꽃이 작고 바람으로 꽃가루를 옮겨요. 쐐는 털이 있는 종도 있어요.",
+"앵초과":"아래가 붙은 통꽃이 5갈래로 갈라져요. 까치수염도 이 과예요.",
+"수선화과":"비늘줄기가 있어요. APG IV에서 달래, 산마늘 같은 부추속이 이 과로 들어왔어요.",
+"비름과":"꽃이 작고 꽃잎이 없어요. APG IV에서 옛 명아주과를 합쳤어요.",
+"용담과":"잎이 마주나고 통꽃이에요. 맛이 써요.",
+"물푸레나무과":"잎이 마주나고 수술이 2개예요(개나리, 쥐똥나무, 이팝나무).",
+"고란초과":"양치식물이에요. 잎 뒤 둥근 포자낭군에 포막이 없어요(일엽초).",
+"골풀과":"벼처럼 보이지만 작은 꽃잎 6장이 있고 열매가 삭과예요.",
+"멜란티움과":"옛 백합과에서 나온 여로, 박새, 삿갓나물, 처녀치마가 이 과예요.",
+"지치과":"꽃차례가 태엽처럼 말려 있고 거친 털이 많아요(꽃마리).",
+"쥐손이풀과":"열매가 학의 부리처럼 길어요(이질풀).",
+"참나무과":"열매가 깍정이에 싸인 도토리나 밤이에요.",
+"노박덩굴과":"익으면 열매가 갈라지고 붉은 헛씨껍질이 드러나요(화살나무, 사철나무).",
+"바늘꽃과":"꽃잎 4장이고, 씨방이 꽃 아래에 길쭉하게 달려요(달맞이꽃 무리).",
+"자작나무과":"암수한그루이고 수꽃이 꼬리 모양이에요(오리나무, 개암나무, 서어나무).",
+"협죽도과":"흰 즙이 나오고 씨에 털이 있어요. APG IV에서 박주가리과를 합쳤어요.",
+"붓꽃과":"칼 모양 잎이 납작하게 겹쳐 나고 수술이 3개예요.",
+"천남성과":"막대 모양 꽃차례를 불염포가 감싸요.",
+"소나무과":"바늘잎에 솔방울 열매가 달려요.",
+"두릅나무과":"산형꽃차례이고, 가시가 있는 나무가 많아요(두릅나무, 음나무).",
+"대극과":"흰 즙이 나와요. 대극은 잔 모양의 특이한 꽃차례를 가져요.",
+"무환자나무과":"APG IV에서 단풍나무과가 이 과로 합쳐졌어요. 단풍나무속이 여기 있어요.",
+"가래과":"물풀이에요. 잎이 물 위에 뜨거나 물속에 잠겨요.",
+"갈매나무과":"잎맥이 잎 끝을 향해 활처럼 휘어요(갈매나무, 대추나무).",
+"석송과":"작은 비늘잎이 빽빽하고, 포자낭이삭이 달려요.",
+"산분꽃나무과":"옛 인동과에서 나온 딱총나무, 백당나무, 가막살나무 무리예요.",
+"자라풀과":"물속에 사는 풀이 많아요(검정말, 자라풀).",
+"백합과":"APG IV에서 범위가 좁아졌어요. 나리 무리와 얼레지, 산자고 등이 남았어요.",
+"오미자과":"덩굴성이고 열매가 송이로 붉게 익어요.",
+"녹나무과":"잎에서 향이 나고 상록수가 많아요(생강나무는 낙엽수예요).",
+"측백나무과":"비늘잎이나 바늘잎이 있고, 향나무와 노간주나무가 여기예요.",
+"주목과":"붉은 헛씨껍질이 씨를 감싸요(주목). 비자나무도 이 과예요."
+};
+const LEVELS=20, PER_LEVEL=10;
+// 통과 기준: 레벨별 허용 틀림 수 (과·속 중 하나라도 틀리면 틀림)
+const allowWrong=L=>2;
+const passNeed=L=>PER_LEVEL-allowWrong(L);
+const RULE_TEXT="10문제 중 2개까지 틀려도 통과";
+const lvMax=L=>100; // 한 문제 10점(과 5점 + 속 5점), 레벨마다 100점 만점
+const MAX_SCORE=Array.from({length:LEVELS},(_,i)=>lvMax(i+1)).reduce((a,b)=>a+b,0);
+const BADGES=[{lv:3,name:"새싹 관찰자",short:"새싹"},{lv:7,name:"숲길 해설가",short:"숲길"},{lv:11,name:"들꽃 탐정",short:"탐정"},{lv:15,name:"분류 탐험가",short:"탐험"},{lv:20,name:"APG 분류 박사",short:"박사"}];
+const badgeOn=b=>(S.best[b.lv]||0)>=passNeed(b.lv);
+const perfectAll=()=>{for(let L=1;L<=LEVELS;L++)if((S.lvScore[L]||0)<lvMax(L))return false;return true};
+const totalScore=()=>Object.values(S.lvScore||{}).reduce((a,b)=>a+b,0);
+const BANDS={1:"흔한 식물",4:"숲에서 자주 만나는 식물",8:"조금 낯선 식물",15:"전문가 단계"};
+let D=null, S=null;
+const KEY="dongnesup-bunryu-v1";
+const fresh=()=>({scoreV:2,unlocked:1,best:{},freeBest:{},lvScore:{},mute:false,player:"",clearedAt:null,score:0,wrong:{},played:0,correct:0,run:null,savedAt:0});
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  return Object.assign(fresh(),s||{});}
+function fix(st){st.lvScore=st.lvScore||{};if(st.scoreV!==2){st.lvScore={};st.scoreV=2}st.freeBest=st.freeBest||{};return st}
+// 저장: 이 기기(브라우저)와 Claude 계정(로그인한 경우) 두 곳에 저장
+let REMOTE=null, writing=false, dirty=false;
+function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushRemote()}
+async function pushRemote(){if(!REMOTE)return;if(writing){dirty=true;return}
+  writing=true;try{await REMOTE.set({state:JSON.stringify(S)})}catch(e){if(e&&(e.code==="not_granted"||e.code==="permission_denied"||e.code==="invalid_argument"))REMOTE=null}
+  writing=false;if(dirty){dirty=false;pushRemote()}}
+async function connectRemote(){
+  try{const c=window.claude;if(!c||!c.use)return;
+    const [db,user]=await Promise.all([c.use("db"),c.use("user")]);if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.doc("data/users/"+id+"/progress");
+    const snap=await ref.get();REMOTE=ref;
+    if(snap.exists){let r=null;try{r=JSON.parse(snap.data().state)}catch(e){}
+      if(r&&(r.savedAt||0)>(S.savedAt||0)){S=fix(Object.assign(fresh(),r));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}}
+    pushRemote();
+  }catch(e){}
+}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+
+function prep(raw){
+  const orders=raw.orders.map((o,i)=>({i,name:o[0],la:o[1],grp:o[2],step:o[3],sub:o[4]}));
+  const fams=raw.fams.map((f,i)=>({i,name:f[0],la:f[1],order:orders[f[2]],gens:[],taxa:[]}));
+  const gens=raw.gens.map((g,i)=>({i,name:g[0],la:g[1],fam:fams[g[2]],taxa:[]}));
+  gens.forEach(g=>g.fam.gens.push(g));
+  const taxa=raw.taxa.map((t,i)=>({i,name:t[0],gen:gens[t[1]],level:t[2],rare:!!(t[3]&1),endemic:!!(t[3]&2),tier:t[4],sci:t[5]}));
+  taxa.forEach(t=>{t.fam=t.gen.fam;t.gen.taxa.push(t);t.fam.taxa.push(t)});
+  const byName={};taxa.forEach(t=>byName[t.name]=t);
+  const byLevel={};taxa.forEach(t=>(byLevel[t.level]=byLevel[t.level]||[]).push(t));
+  const commonFams=fams.filter(f=>f.taxa.some(t=>t.tier<3));
+  return {orders,fams,gens,taxa,byName,byLevel,commonFams};
+}
+
+// 오답 보기 만들기
+function famChoices(t,level){
+  const f=t.fam,o=f.order;const others=D.fams.filter(x=>x!==f);
+  let pools;
+  if(level<=7) pools=[D.commonFams.filter(x=>x!==f&&x.order.grp===o.grp),D.commonFams.filter(x=>x!==f),others];
+  else if(level<=14) pools=[others.filter(x=>x.order.grp===o.grp&&x.taxa.length>=3),others.filter(x=>x.order.grp===o.grp),others];
+  else pools=[others.filter(x=>x.order===o),others.filter(x=>x.order.sub===o.sub),others.filter(x=>x.order.step===o.step),others.filter(x=>x.order.grp===o.grp),others];
+  return shuffle([f,...fillFrom(pools,4)]);
+}
+function genChoices(t,level){
+  const g=t.gen,f=t.fam,o=f.order;
+  const pools=[f.gens.filter(x=>x!==g),D.gens.filter(x=>x.fam!==f&&x.fam.order===o),D.gens.filter(x=>x.fam.order.grp===o.grp&&x.fam!==f)];
+  if(level<=7) pools[0]=pools[0].slice().sort((a,b)=>b.taxa.length-a.taxa.length).slice(0,10);
+  return shuffle([g,...fillFrom(pools,4)]);
+}
+function fillFrom(pools,n){const out=[];for(const p of pools){for(const x of shuffle(p)){if(out.length>=n)return out;if(!out.includes(x))out.push(x)}}return out}
+
+// 친숙한 친척 (기억 보조)
+function kin(t){
+  const sameGen=t.gen.taxa.filter(x=>x!==t).sort((a,b)=>a.level-b.level).slice(0,4).map(x=>x.name);
+  const famFam=t.fam.taxa.filter(x=>x.gen!==t.gen&&x.tier<3).sort((a,b)=>a.level-b.level);
+  const seen=new Set();const famEx=[];for(const x of famFam){if(!seen.has(x.gen)){seen.add(x.gen);famEx.push(x.name)}if(famEx.length>=4)break}
+  return {sameGen,famEx};
+}
+
+/* ---------- 화면 ---------- */
+let Q=null; // 진행 중 퀴즈
+function view(html){const a=$("#app");a.innerHTML=html;window.scrollTo(0,0)}
+
+function ladderHtml(free){
+  let h="";
+  for(let L=1;L<=LEVELS;L++){
+    if(BANDS[L]) h+=`<div class="band">${BANDS[L]}</div>`;
+    if(free){const b=(S.freeBest||{})[L];
+      h+=`<button class="rung ${b>=passNeed(L)?"done":""}" data-lv="${L}" aria-label="레벨 ${L}">${L}<small>${b!=null?b+"/10":"&nbsp;"}</small></button>`;}
+    else{const b=S.best[L];const cls=b>=passNeed(L)?"done":(L===S.unlocked?"cur":"");
+      h+=`<button class="rung ${cls}" data-lv="${L}" ${L>S.unlocked?"disabled":""} aria-label="레벨 ${L}">${L}<small>${b!=null?b+"/10":(L>S.unlocked?"잠김":"&nbsp;")}</small></button>`;}
+  }
+  return h;
+}
+function home(){
+  Q=null;
+  const wrongN=Object.keys(S.wrong).filter(n=>D.byName[n]).length;
+  const acc=S.played?Math.round(S.correct/S.played*100):0;
+  view(`
+  <div class="top"><div><p class="eyebrow">국가표준식물목록 · APG IV · 자생식물</p><h1>동네숲 분류놀이</h1></div><button class="mute" id="m-mute" aria-pressed="${!S.mute}">${S.mute?"소리 끔":"소리 켬"}</button></div>
+  <p class="muted">국명을 보고 과와 속을 골라 보세요.</p>
+  <div class="panel">
+    <div class="stats">
+      <div class="stat"><span class="small muted">도전 점수</span><b>${totalScore().toLocaleString()}<span class="small muted" style="font-family:var(--body);font-weight:400"> / ${MAX_SCORE.toLocaleString()}</span></b></div>
+      <div class="stat"><span class="small muted">도달 레벨</span><b>${S.unlocked} / ${LEVELS}</b></div>
+      <div class="stat"><span class="small muted">정답률</span><b>${acc}%</b></div>
+    </div>
+    ${S.run&&S.run.i<S.run.ids.length?`<button class="btn resume" id="resume">${esc(S.run.title)} 이어 하기 (${S.run.i+1}번째 문제부터)</button>`:""}
+  </div>
+  <div class="panel"><div class="top"><h3>칭호</h3>${S.clearedAt?`<button class="mute" id="m-cert">완주 증서 보기</button>`:`<span class="small muted">레벨을 통과하면 받아요</span>`}</div>
+    <div class="shelf">${BADGES.map(b=>`<div><div class="medal ${badgeOn(b)?(b.lv===20&&perfectAll()?"gold":""):"off"}"><b>${b.lv}</b>${b.short}</div><p>${badgeOn(b)?b.name:"레벨 "+b.lv+" 통과"}</p></div>`).join("")}</div>
+    <p class="small muted">한 문제 10점(과 5점, 속 5점), 레벨마다 100점이에요. 20레벨 모두 100점이면 만점 ${MAX_SCORE.toLocaleString()}점, 금빛 'APG 분류 박사'가 돼요.</p></div>
+  <div class="menu modes">
+    <button class="btn mode" id="m-challenge"><b>도전 모드</b><span>레벨 1부터 차례로 올라가요. ${RULE_TEXT}해서 다음 레벨이 열려요.</span><em>지금 레벨 ${S.unlocked}</em></button>
+    <button class="btn mode" id="m-free"><b>자유 모드</b><span>1~20 아무 레벨이나 골라 시험해요. 도전 기록에는 영향이 없어요.</span><em>레벨 고르기</em></button>
+  </div>
+  <div class="menu">
+    <button class="btn" id="m-wrong"><b>오답노트</b><span>틀린 식물 ${wrongN}개</span></button>
+    <button class="btn" id="m-fam"><b>과별 연습</b><span>${D.fams.length}개 과에서 골라 풀기</span></button>
+    <button class="btn" id="m-map"><b>분류 지도</b><span>목·과·속 한눈에 보기</span></button>
+    <button class="btn" id="m-reset"><b>기록 지우기</b><span>점수·레벨·오답노트 초기화</span></button>
+  </div>
+  <div id="resetbox"></div>
+  <div id="installbox"></div>
+  <p class="small muted">기록은 이 휴대폰에 저장돼요. 문제은행 ${D.taxa.length.toLocaleString()}종 · ${D.fams.length}과 · ${D.gens.length}속.</p>`);
+  const rb=$("#resume");if(rb)rb.onclick=resume;
+  if(typeof showInstall==="function")showInstall();
+  $("#m-mute").onclick=()=>{S.mute=!S.mute;save();home()};
+  $("#m-challenge").onclick=challengeView;
+  const mc=$("#m-cert");if(mc)mc.onclick=certView;$("#m-free").onclick=freeView;
+  $("#m-wrong").onclick=wrongNote;$("#m-fam").onclick=famList;$("#m-map").onclick=taxMap;
+  $("#m-reset").onclick=()=>{$("#resetbox").innerHTML=`<div class="confirm"><p>점수, 레벨, 오답노트를 모두 지울까요? 되돌릴 수 없어요.</p><div class="row"><button class="btn" id="rs-yes">모두 지우기</button><button class="btn ghost" id="rs-no">취소</button></div></div>`;
+    $("#rs-yes").onclick=()=>{S=fresh();save();home()};$("#rs-no").onclick=()=>$("#resetbox").innerHTML=""};
+}
+function challengeView(){
+  const midRun=S.run&&S.run.mode==="level"&&S.run.i<S.run.ids.length;
+  view(`
+  <div class="top"><button class="back" id="b">← 처음으로</button></div>
+  <h2>도전 모드</h2>
+  <p class="muted">레벨마다 10문제예요. 과와 속 중 하나라도 틀리면 틀린 문제로 세요. ${RULE_TEXT}하고, 다음 레벨이 열려요.</p>
+  <div class="panel">
+    ${midRun?`<button class="btn resume" id="resume">${esc(S.run.title)} 이어 하기 (${S.run.i+1}번째 문제부터)</button>`:""}
+    <button class="btn primary" id="go">레벨 ${S.unlocked} ${midRun&&S.run.level===S.unlocked?"처음부터 ":""}도전하기</button>
+  </div>
+  <div class="panel"><h3>레벨 사다리</h3><p class="small muted">열린 레벨은 다시 풀어 기록을 올릴 수 있어요.</p><div class="ladder">${ladderHtml(false)}</div></div>`);
+  $("#b").onclick=home;$("#go").onclick=()=>startLevel(S.unlocked);
+  const rb=$("#resume");if(rb)rb.onclick=resume;
+  document.querySelectorAll(".rung").forEach(b=>b.onclick=()=>startLevel(+b.dataset.lv));
+}
+function freeView(){
+  view(`
+  <div class="top"><button class="back" id="b">← 처음으로</button></div>
+  <h2>자유 모드</h2>
+  <p class="muted">풀고 싶은 레벨을 고르세요. 모든 레벨이 열려 있고, 도전 점수와 레벨에는 영향이 없어요. 틀린 식물은 오답노트에 모여요.</p>
+  <div class="panel"><h3>레벨 고르기</h3><p class="small muted">숫자 아래는 자유 모드 최고 기록이에요.</p><div class="ladder">${ladderHtml(true)}</div></div>`);
+  $("#b").onclick=home;
+  document.querySelectorAll(".rung").forEach(b=>b.onclick=()=>startFree(+b.dataset.lv));
+}
+function startFree(L){startQuiz({mode:"free",level:L,title:`자유 레벨 ${L}`,items:pick(D.byLevel[L]||[],PER_LEVEL),restart:()=>startFree(L)})}
+function startLevel(L){
+  const pool=D.byLevel[L]||[];
+  startQuiz({mode:"level",level:L,title:`레벨 ${L}`,items:pick(pool,PER_LEVEL),restart:()=>startLevel(L)});
+}
+function startQuiz(cfg){
+  Q=Object.assign({i:0,full:0,streak:0,gained:0,log:[]},cfg);
+  ask();
+}
+function snapRun(done){
+  S.run={mode:Q.mode,level:Q.level||null,fam:Q.fam??null,title:Q.title,ids:Q.items.map(t=>t.i),i:done?Q.i+1:Q.i,full:Q.full,streak:Q.streak,gained:Q.gained,
+    log:Q.log.map(x=>[x.t.i,x.full?1:0,x.famOk?1:0,x.genOk?1:0])};
+}
+function resume(){
+  const r=S.run;if(!r)return;
+  Q={mode:r.mode,level:r.level,fam:r.fam,title:r.title,items:r.ids.map(i=>D.taxa[i]).filter(Boolean),i:r.i,full:r.full,streak:r.streak,gained:r.gained,
+    log:r.log.map(a=>({t:D.taxa[a[0]],full:!!a[1],famOk:!!a[2],genOk:!!a[3]})).filter(x=>x.t)};
+  Q.restart=restartFn(Q);
+  if(Q.i>=Q.items.length)result();else ask();
+}
+function restartFn(q){return q.mode==="level"?()=>startLevel(q.level):q.mode==="free"?()=>startFree(q.level):q.mode==="fam"?()=>startFam(D.fams[q.fam]):startReview}
+function levelOf(t){return (Q.mode==="level"||Q.mode==="free")?Q.level:Math.max(t.level,8)}
+
+function ask(){
+  const t=Q.items[Q.i];const L=levelOf(t);
+  Q.cur={t,step:"fam",famOk:null,genOk:null,fc:famChoices(t,L),gc:genChoices(t,L)};
+  snapRun(false);save();
+  render();
+}
+function chanceTxt(){
+  if(Q.mode!=="level"&&Q.mode!=="free")return "";
+  const wrong=Q.log.filter(x=>!x.full).length;const left=allowWrong(Q.level)-wrong;
+  return left>=0?`남은 기회 <b style="color:var(--${left===0?"bad":"moss"})">${left}번</b>`:`<b style="color:var(--bad)">이번엔 통과 못 해요</b> · 끝까지 풀며 익혀요`;
+}
+function render(){
+  const {t,step,famOk,genOk}=Q.cur;const n=Q.items.length;
+  const tags=[t.endemic?'<span class="tag">특산</span>':"",t.rare?'<span class="tag">희귀</span>':""].join("");
+  const st=(k,lab,ok)=>`<span class="${ok===true?"ok":ok===false?"no":(step===k?"on":"")}">${lab}${ok===true?" ✓":ok===false?" ✗":""}</span>`;
+  let body="";
+  if(step==="fam"||step==="gen"){
+    const list=step==="fam"?Q.cur.fc:Q.cur.gc;
+    body=`<p class="ask">${step==="fam"?"어느 과일까요?":`${esc(t.fam.name)}에서 어느 속일까요?`}</p>
+    <div class="choices">${list.map((c,k)=>`<button class="btn choice" data-k="${k}"><span>${esc(c.name)}</span><span class="la">${esc(c.la)}</span></button>`).join("")}</div>`;
+  } else body=labelCard(t,famOk,genOk)+`<div class="sticky"><button class="btn primary" style="width:100%" id="next">${Q.i+1<n?"다음 문제":"결과 보기"}</button></div>`;
+  view(`
+  <div class="top"><button class="back" id="quit">← 저장하고 나가기</button><span class="small muted">${esc(Q.title)}</span></div>
+  <div class="qhead"><span>${Q.i+1} / ${n}</span><span>${chanceTxt()}${Q.streak>1?` · 연속 ${Q.streak}`:""}</span></div>
+  <div class="bar"><i style="width:${(Q.i/n)*100}%"></i></div>
+  <div class="plant pop"><div class="nm">${esc(t.name)}</div>${tags?`<div class="tags">${tags}</div>`:""}
+    <div class="steps">${st("fam","과",famOk)}${st("gen","속",genOk)}</div></div>
+  ${body}`);
+  $("#quit").onclick=home;
+  if(step==="fam"||step==="gen") document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>answer(+b.dataset.k,b));
+  else $("#next").onclick=next;
+}
+function answer(k,btn){
+  const c=Q.cur;const t=c.t;
+  const list=c.step==="fam"?c.fc:c.gc;const right=c.step==="fam"?t.fam:t.gen;
+  const ok=list[k]===right;
+  document.querySelectorAll(".choice").forEach((b,j)=>{b.disabled=true;if(list[j]===right)b.classList.add("right")});
+  if(!ok)btn.classList.add("wrong");
+  if(c.step==="fam"){c.famOk=ok;setTimeout(()=>{c.step="gen";render()},ok?450:1100)}
+  else{c.genOk=ok;setTimeout(()=>{finishQ()},ok?350:900)}
+}
+function finishQ(){
+  const c=Q.cur,t=c.t;const full=c.famOk&&c.genOk;
+  S.played++;if(full)S.correct++;
+  if(full){Q.full++;Q.streak++}else Q.streak=0;
+  let g=0;
+  if(Q.mode==="level"){g=(c.famOk?5:0)+(c.genOk?5:0);Q.gained+=g}
+  c.gain=g;
+  if(!full) S.wrong[t.name]=(S.wrong[t.name]||0)+1;
+  else if(Q.mode==="review"&&S.wrong[t.name]){S.wrong[t.name]--;if(S.wrong[t.name]<=0)delete S.wrong[t.name]}
+  Q.log.push({t,full,famOk:c.famOk,genOk:c.genOk});
+  snapRun(true);save();c.step="done";render();
+}
+function labelCard(t,famOk,genOk){
+  const o=t.fam.order;const k=kin(t);const hint=FAM_HINTS[t.fam.name];
+  const gainTxt=Q.mode==="level"?`<span class="gain">+${Q.cur.gain}</span>`:"";
+  const verdict=famOk&&genOk?"과와 속 모두 맞았어요":famOk?"과는 맞고 속이 틀렸어요":genOk?"과는 틀렸지만 속은 맞았어요":"이번엔 둘 다 틀렸어요";
+  return `<div class="label pop">
+    <div class="lt"><span>표본 라벨 · APG IV</span>${gainTxt}</div>
+    <b>${verdict}</b>
+    <dl class="lineage">
+      <dt>무리</dt><dd>${esc(o.grp)} › ${esc(o.sub.split(" > ").pop())}</dd>
+      <dt>목</dt><dd>${esc(o.name)} <i>${esc(o.la)}</i></dd>
+      <dt>과</dt><dd class="hit">${esc(t.fam.name)} <i>${esc(t.fam.la)}</i></dd>
+      <dt>속</dt><dd class="hit">${esc(t.gen.name)} <i>${esc(t.gen.la)}</i></dd>
+      <dt>국명</dt><dd>${esc(t.name)} <span class="sci">${esc(t.sci)}</span></dd>
+    </dl>
+    ${hint?`<div class="hint"><b>${esc(t.fam.name)} 알아보기</b> · ${esc(hint)}</div>`:""}
+    <div class="kin">
+      ${k.sameGen.length?`<p><b>같은 ${esc(t.gen.name)}</b> · ${k.sameGen.map(esc).join(", ")}</p>`:`<p><b>${esc(t.gen.name)}</b>에는 이 식물 하나만 문제은행에 있어요.</p>`}
+      ${k.famEx.length?`<p><b>같은 ${esc(t.fam.name)}의 친숙한 식물</b> · ${k.famEx.map(esc).join(", ")}</p>`:""}
+      <p class="muted small">${esc(t.fam.name)}에는 자생 ${t.fam.gens.length}속 ${t.fam.taxa.length}종이 있어요.</p>
+    </div></div>`;
+}
+function next(){Q.i++;if(Q.i<Q.items.length)ask();else result()}
+function result(){
+  const n=Q.items.length;let msg="",btns="";
+  if(Q.mode==="level"){
+    const L=Q.level;const wasBadge=BADGES.find(b=>b.lv===L&&!badgeOn(b));const wasPerfect=perfectAll();
+    S.best[L]=Math.max(S.best[L]||0,Q.full);
+    const prevBest=S.lvScore[L]||0;S.lvScore[L]=Math.max(prevBest,Q.gained);
+    const pass=Q.full>=passNeed(L);
+    if(pass&&L===S.unlocked&&L<LEVELS)S.unlocked=L+1;
+    const firstClear=pass&&L===LEVELS&&!S.clearedAt;if(firstClear)S.clearedAt=new Date().toISOString().slice(0,10);
+    msg=(pass?(L===LEVELS?"마지막 레벨까지 올라왔어요!":`레벨 ${L+1}이 열렸어요.`):`${allowWrong(L)}개까지 틀려야 통과인데 ${PER_LEVEL-Q.full}개를 틀렸어요.`)+
+      `<br><span class="small muted">이 레벨 최고 ${S.lvScore[L]} / ${lvMax(L)}점${Q.gained>prevBest&&prevBest?" · 최고 기록 경신!":""}</span>`;
+    if(pass) setTimeout(()=>{
+      if(!wasPerfect&&perfectAll()) celebrate({kind:"final",title:"완벽한 분류 박사",sub:`만점 ${MAX_SCORE.toLocaleString()}점! 20레벨 200문제의 과와 속을 모두 맞혔어요.`,medal:"gold",ml:"만점",after:certView});
+      else if(firstClear) celebrate({kind:"final",title:"20레벨 완주!",sub:"자생식물 3,854종의 분류 사다리 꼭대기에 올랐어요. 'APG 분류 박사' 칭호를 받았어요.",ml:"박사",after:certView});
+      else if(wasBadge) celebrate({kind:"badge",title:wasBadge.name,sub:`레벨 ${L}을 통과해서 새 칭호를 받았어요.`,ml:wasBadge.short});
+      else celebrate({kind:"level",title:Q.full===PER_LEVEL?"만점 통과!":`레벨 ${L} 통과`,sub:Q.full===PER_LEVEL?"10문제를 모두 맞혔어요.":`레벨 ${L+1}이 열렸어요.`,ml:"통과"});
+    },250);
+    btns=pass&&L<LEVELS?`<button class="btn primary" id="r-next">레벨 ${L+1} 도전</button><button class="btn" id="r-again">레벨 ${L} 다시</button>`:`<button class="btn primary" id="r-again">레벨 ${L} 다시 도전</button>`;
+  } else if(Q.mode==="free"){
+    const L=Q.level;S.freeBest=S.freeBest||{};S.freeBest[L]=Math.max(S.freeBest[L]||0,Q.full);
+    msg=Q.full>=passNeed(L)?"이 레벨은 잘 알고 계시네요.":"오답노트에서 틀린 식물을 다시 볼 수 있어요.";
+    btns=`<button class="btn primary" id="r-again">레벨 ${L} 다시</button>${L<LEVELS?`<button class="btn" id="r-next">레벨 ${L+1} 풀기</button>`:""}<button class="btn" id="r-free">다른 레벨 고르기</button>`;
+  } else {msg=Q.mode==="review"?"맞힌 식물은 오답노트에서 하나씩 줄어들어요.":"";btns=`<button class="btn primary" id="r-again">한 번 더</button>`}
+  S.run=null;save();
+  const wrongs=Q.log.filter(x=>!x.full);
+  view(`
+  <div class="top"><button class="back" id="r-home">← 처음으로</button><span class="small muted">${esc(Q.title)}</span></div>
+  <div class="panel" style="text-align:center;align-items:center">
+    <p class="eyebrow">과와 속 모두 맞힌 문제</p><div class="big">${Q.full}<span class="muted" style="font-size:1.4rem"> / ${n}</span></div>
+    ${Q.mode==="level"?`<p class="gain">${Q.gained}점 / 100점</p>`:""}<p>${msg}</p></div>
+  <div class="row" style="flex-direction:column;align-items:stretch">${btns}</div>
+  ${wrongs.length?`<div class="panel"><h3>이번에 틀린 식물</h3><div class="list">${wrongs.map(x=>`<div class="item"><span><b>${esc(x.t.name)}</b><br><span class="small muted">${esc(x.t.fam.name)} › ${esc(x.t.gen.name)}</span></span><span class="c">${x.famOk?"":"과 "}${x.genOk?"":"속"} 틀림</span></div>`).join("")}</div></div>`:""}`);
+  $("#r-home").onclick=home;
+  const again=$("#r-again");if(again)again.onclick=()=>(Q.restart||restartFn(Q))();
+  const nx=$("#r-next");if(nx)nx.onclick=()=>Q.mode==="free"?startFree(Q.level+1):startLevel(Q.level+1);
+  const rf=$("#r-free");if(rf)rf.onclick=freeView;
+}
+
+/* ---------- 축하 ---------- */
+let AC=null;
+function fanfare(kind){
+  if(S.mute)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime+.05;
+    const seq=kind==="level"?[[523,0,.12],[659,.12,.12],[784,.24,.3]]:
+      [[523,0,.14],[523,.15,.1],[523,.26,.1],[659,.38,.3],[523,.7,.14],[659,.86,.14],[784,1.02,.6],[1047,1.02,.6]];
+    seq.forEach(([f,st,du])=>{const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(0,t0+st);g.gain.linearRampToValueAtTime(.18,t0+st+.02);g.gain.exponentialRampToValueAtTime(.001,t0+st+du+.25);
+      o.connect(g).connect(AC.destination);o.start(t0+st);o.stop(t0+st+du+.3)});
+  }catch(e){}
+}
+function confetti(cv,big){
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;if(reduce)return;
+  const ctx=cv.getContext("2d");const dpr=devicePixelRatio||1;const W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+  const css=getComputedStyle(document.documentElement);
+  const cols=["--moss","--ochre","--good","--bad"].map(v=>css.getPropertyValue(v).trim()).concat(["#e9a3b8","#f2d04b","#8fc46a"]);
+  const N=big?160:70;const P=[];
+  for(let i=0;i<N;i++)P.push({x:W/2+(Math.random()-.5)*60,y:H*.45,vx:(Math.random()-.5)*(big?14:9),vy:-Math.random()*(big?15:10)-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,
+    s:5+Math.random()*7,c:cols[i%cols.length],leaf:Math.random()<.5});
+  const end=performance.now()+(big?4200:2300);
+  (function step(now){ctx.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=.28;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;
+      if(p.leaf){ctx.beginPath();ctx.ellipse(0,0,p.s,p.s*.45,0,0,Math.PI*2);ctx.fill()}else{ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2)}ctx.restore()}
+    if(now<end)requestAnimationFrame(step);else ctx.clearRect(0,0,W,H)})(performance.now());
+}
+function celebrate(o){
+  const big=o.kind!=="level";
+  const ov=document.createElement("div");ov.className="overlay";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",o.title);
+  ov.innerHTML=`<canvas></canvas><div class="cele"><p class="eyebrow">${o.kind==="final"?"축하합니다":o.kind==="badge"?"새 칭호":"레벨 통과"}</p>
+    <div class="medal ${o.medal||""}"><b>${o.kind==="level"?esc(String(Q?Q.level:"")):"★"}</b>${esc(o.ml||"")}</div>
+    <h2>${esc(o.title)}</h2><p>${esc(o.sub)}</p>
+    <button class="btn primary" style="width:100%">${o.after?"증서 받기":"계속하기"}</button></div>`;
+  document.body.appendChild(ov);
+  confetti(ov.querySelector("canvas"),big);if(big)setTimeout(()=>confetti(ov.querySelector("canvas"),true),1200);
+  fanfare(o.kind);
+  const btn=ov.querySelector("button");btn.focus();
+  btn.onclick=()=>{ov.remove();if(o.after)o.after()};
+}
+function certView(){
+  Q=null;const gold=perfectAll();
+  view(`
+  <div class="top"><button class="back" id="b">← 처음으로</button><button class="mute" id="party">축하 다시 보기</button></div>
+  <div class="cert">
+    <p class="eyebrow">동네숲 분류놀이</p>
+    <h2>완주 증서</h2>
+    <div class="medal ${gold?"gold":""}"><b>★</b>${gold?"만점":"박사"}</div>
+    <label class="small muted" for="pname">이름을 적어 주세요</label>
+    <input type="text" id="pname" class="who" style="text-align:center;border:none;border-bottom:1px solid var(--ink);border-radius:0;background:transparent" value="${esc(S.player||"")}" placeholder="이름" maxlength="20">
+    <p>위 사람은 국가표준식물목록 APG IV 기준<br>자생식물 ${D.taxa.length.toLocaleString()}종의 과와 속을 가리는<br>20레벨 분류 사다리를 모두 올랐기에<br><b>${gold?"완벽한 분류 박사":"APG 분류 박사"}</b> 칭호를 드립니다.</p>
+    <p class="small muted">도전 점수 ${totalScore().toLocaleString()} / ${MAX_SCORE.toLocaleString()} · ${esc(S.clearedAt||"")}</p>
+    <p class="small muted">${D.orders.length}목 · ${D.fams.length}과 · ${D.gens.length}속</p>
+  </div>
+  <p class="small muted">화면을 캡처해서 동네숲 밴드에 자랑해 보세요.</p>`);
+  $("#b").onclick=home;
+  $("#pname").oninput=e=>{S.player=e.target.value;save()};
+  $("#party").onclick=()=>celebrate({kind:"final",title:gold?"완벽한 분류 박사":"20레벨 완주!",sub:"다시 봐도 축하해요.",medal:gold?"gold":"",ml:gold?"만점":"박사"});
+}
+
+function wrongNote(){
+  const names=Object.keys(S.wrong).filter(n=>D.byName[n]);
+  const byFam={};names.forEach(n=>{const t=D.byName[n];(byFam[t.fam.name]=byFam[t.fam.name]||{f:t.fam,items:[]}).items.push(t)});
+  const groups=Object.values(byFam).sort((a,b)=>b.items.length-a.items.length);
+  view(`
+  <div class="top"><button class="back" id="b">← 처음으로</button></div>
+  <h2>오답노트</h2>
+  <p class="muted">틀린 식물을 과별로 모았어요. 다시 풀어서 맞히면 하나씩 지워져요.</p>
+  ${names.length?`<button class="btn primary" id="rev">오답 다시 풀기 (${Math.min(10,names.length)}문제)</button>`:`<div class="panel"><p>아직 틀린 식물이 없어요. 레벨 도전을 하다 틀리면 여기에 모여요.</p></div>`}
+  <div class="list">${groups.map(g=>`<details><summary><span><b>${esc(g.f.name)}</b> <span class="small muted">${esc(g.f.order.name)}</span></span><span class="c">${g.items.length}개</span></summary><div class="inner">
+    ${FAM_HINTS[g.f.name]?`<div class="hint small">${esc(FAM_HINTS[g.f.name])}</div>`:""}
+    ${g.items.map(t=>`<div class="gen"><b>${esc(t.name)}</b> · ${esc(t.gen.name)} <span class="muted small">(${S.wrong[t.name]}번 틀림)</span></div>`).join("")}</div></details>`).join("")}</div>`);
+  $("#b").onclick=home;
+  const r=$("#rev");if(r)r.onclick=startReview;
+}
+function startReview(){const ns=Object.keys(S.wrong).filter(n=>D.byName[n]);if(!ns.length)return wrongNote();
+  const items=shuffle(ns).sort((a,b)=>S.wrong[b]-S.wrong[a]).slice(0,10).map(n=>D.byName[n]);startQuiz({mode:"review",title:"오답 다시 풀기",items:shuffle(items),restart:startReview})}
+function startFam(f){startQuiz({mode:"fam",fam:f.i,title:`${f.name} 연습`,items:pick(f.taxa.slice().sort((a,b)=>a.level-b.level).slice(0,Math.max(30,Math.ceil(f.taxa.length*.6))),10),restart:()=>startFam(f)})}
+
+function famList(){
+  view(`
+  <div class="top"><button class="back" id="b">← 처음으로</button></div>
+  <h2>과별 연습</h2>
+  <p class="muted">연습할 과를 고르세요. 그 과의 식물만 10문제 나와요. 점수에는 들어가지 않아요.</p>
+  <label class="small muted" for="fq">과 이름 찾기</label><input type="text" id="fq" placeholder="예: 장미과, 국화" autocomplete="off">
+  <div class="list" id="fl"></div>`);
+  $("#b").onclick=home;
+  const draw=()=>{const q=$("#fq").value.trim();
+    const fs=D.fams.filter(f=>!q||f.name.includes(q)||f.la.toLowerCase().includes(q.toLowerCase()));
+    $("#fl").innerHTML=fs.map(f=>`<button class="item" data-f="${f.i}"><span><b>${esc(f.name)}</b> <span class="small muted">${esc(f.order.name)}</span></span><span class="c">${f.gens.length}속 ${f.taxa.length}종</span></button>`).join("")||`<p class="muted">찾는 과가 없어요.</p>`;
+    document.querySelectorAll("#fl .item").forEach(b=>b.onclick=()=>startFam(D.fams[+b.dataset.f]))};
+  $("#fq").oninput=draw;draw();
+}
+
+function taxMap(){
+  const groups={};D.orders.forEach(o=>{(groups[o.grp]=groups[o.grp]||[]).push(o)});
+  const famsOf=o=>D.fams.filter(f=>f.order===o);
+  view(`
+  <div class="top"><button class="back" id="b">← 처음으로</button></div>
+  <h2>분류 지도</h2>
+  <p class="muted">APG IV 순서대로 목 › 과 › 속을 펼쳐 볼 수 있어요. 속 옆의 식물은 문제은행에서 가장 쉬운 레벨의 식물이에요.</p>
+  ${Object.entries(groups).map(([g,os])=>`<h3>${esc(g)}</h3><div class="list">${os.map(o=>{const fs=famsOf(o);const n=fs.reduce((s,f)=>s+f.taxa.length,0);
+    return `<details><summary><span><b>${esc(o.name)}</b> <span class="small muted">${esc(o.la)}</span></span><span class="c">${fs.length}과 ${n}종</span></summary><div class="inner">
+    ${fs.map(f=>`<details><summary><span><b>${esc(f.name)}</b> <span class="small muted">${esc(f.la)}</span></span><span class="c">${f.gens.length}속 ${f.taxa.length}종</span></summary><div class="inner">
+      ${FAM_HINTS[f.name]?`<div class="hint small">${esc(FAM_HINTS[f.name])}</div>`:""}
+      ${f.gens.map(ge=>{const ex=ge.taxa.slice().sort((a,b)=>a.level-b.level).slice(0,3).map(x=>x.name);return `<div class="gen"><b>${esc(ge.name)}</b> <i class="muted small">${esc(ge.la)}</i><br><span class="small">${ex.map(esc).join(", ")}${ge.taxa.length>3?` 외 ${ge.taxa.length-3}`:""}</span></div>`}).join("")}
+    </div></details>`).join("")}</div></details>`}).join("")}</div>`).join("")}`);
+  $("#b").onclick=home;
+}
+
+S=fix(load());
+connectRemote().then(()=>{if(D&&!Q)home()});
+fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(raw=>{D=prep(raw);home()})
+ .catch(e=>{$("#app").innerHTML=`<p class="loading">식물 목록을 불러오지 못했어요. 페이지를 새로 고쳐 주세요. (${esc(e.message)})</p>`});
+</script>
+
+<script>
+if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+// 앱 설치 안내
+let deferredInstall=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;showInstall()});
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+function showInstall(){
+  if(standalone())return;const box=document.getElementById("installbox");if(!box)return;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(deferredInstall){box.innerHTML='<button class="btn primary" style="width:100%" id="inst">휴대폰에 앱으로 설치하기</button>';
+    document.getElementById("inst").onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;box.innerHTML=""}}
+  else if(ios){box.innerHTML='<p class="small muted">아이폰: 사파리 아래쪽 공유 버튼(네모에 화살표)을 누르고 <b>홈 화면에 추가</b>를 고르면 앱으로 설치돼요.</p>'}
+  else{box.innerHTML='<p class="small muted">브라우저 메뉴(⋮)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르면 앱으로 설치돼요.</p>'}
+}
+</script>
+</body></html>
